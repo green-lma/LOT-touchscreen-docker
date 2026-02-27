@@ -1,0 +1,55 @@
+version: "3.9"
+
+services:
+  iipimage:
+    image: iipsrv/iipsrv
+    container_name: iipimage
+    restart: unless-stopped
+    expose:
+      - "80"
+    volumes:
+      - /Volumes/fastdrive/LOT_Exhibition_2026/Touchscreen/StrapiTests/strapi-cms/public/uploads:/images
+    environment:
+      - CORS=*
+    networks:
+      - iiif_net
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: frontend
+    restart: unless-stopped
+    expose:
+      - "3000"
+    env_file:
+      - ../frontend/.env
+    environment:
+      # Tell adapter-node the public URL so url.origin returns http:// not https://.
+      # Without this it defaults to https, causing broken IIIF manifest URLs.
+      - ORIGIN=http://localhost
+      # Override the local-dev defaults from .env with Docker-network-appropriate values.
+      # IIIF_INTERNAL_URL: reach iipimage via nginx on the internal Docker network.
+      - IIIF_INTERNAL_URL=http://nginx/iiif
+      # STRAPI_URL: reach Strapi on the host machine (macOS Docker Desktop).
+      - STRAPI_URL=http://host.docker.internal:1337
+    networks:
+      - iiif_net
+
+  nginx:
+    image: nginx:stable
+    container_name: nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /Volumes/fastdrive/nginx-iiif-cache:/var/cache/nginx
+    depends_on:
+      - iipimage
+      - frontend
+    networks:
+      - iiif_net
+
+networks:
+  iiif_net:
