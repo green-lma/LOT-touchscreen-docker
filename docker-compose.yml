@@ -25,6 +25,27 @@ services:
       - /Volumes/fastdrive/nginx-iiif-cache:/var/cache/nginx
     depends_on:
       - iipimage
+      - sveltekit
+    networks:
+      - iiif_net
+
+  sveltekit:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: sveltekit
+    restart: unless-stopped
+    expose:
+      - "3000"
+    env_file:
+      - ../frontend/.env
+    environment:
+      - ORIGIN=http://localhost
+      - STRAPI_URL=http://host.docker.internal:1337
+      - IIIF_PUBLIC_URL=http://localhost/iiif
+      - IIIF_INTERNAL_URL=http://nginx/iiif
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - iiif_net
 
